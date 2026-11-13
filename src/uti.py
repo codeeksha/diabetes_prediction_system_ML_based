@@ -20,6 +20,7 @@ UTI_DIR = ROOT / "data" / "uti"
 XLSX = UTI_DIR / "UTIEntryModel2017to2018Dataset.xlsx"
 CSV = UTI_DIR / "uti_all.csv"
 TARGET = "TARGET_UTI_ENTRY"
+UTI_BETA = 1.0  # F1: precision is poor on this data, so balance it against recall (diabetes uses F2)
 # Only inputs a person can answer; hospital id / department are site-specific and are excluded.
 UTI_FEATURES = ["age", "acute_admission", "readmission", "ICD10_COPD", "ICD10_urinary_retention",
                 "ICD10_neurological_disease", "previous_HAI_UTI", "previous_CAI_UTI", "Previous_IUC"]
@@ -73,10 +74,10 @@ def main():
 
     base = build_pipeline(MODELS[best]).fit(tr[UTI_FEATURES], tr[TARGET])
     cal = calibrate(build_pipeline(MODELS[best]), tr[UTI_FEATURES], tr[TARGET], cv=3)
-    thr = choose_threshold(va[TARGET], cal.predict_proba(va[UTI_FEATURES])[:, 1])
+    thr = choose_threshold(va[TARGET], cal.predict_proba(va[UTI_FEATURES])[:, 1], beta=UTI_BETA)
     p_raw, p_cal = base.predict_proba(te[UTI_FEATURES])[:, 1], cal.predict_proba(te[UTI_FEATURES])[:, 1]
     metrics = {
-        "best_model": best, "threshold": thr, "n_train": len(tr), "n_val": len(va), "n_test": len(te),
+        "best_model": best, "threshold": thr, "threshold_beta": UTI_BETA, "n_train": len(tr), "n_val": len(va), "n_test": len(te),
         "positive_rate_test": float(te[TARGET].mean()),
         "test_uncalibrated_at_0.5": classification_metrics(te[TARGET], p_raw, 0.5),
         "test_calibrated_at_0.5": classification_metrics(te[TARGET], p_cal, 0.5),

@@ -45,18 +45,18 @@ Fairness at the tuned threshold: recall 0.82 (female) vs 0.85 (male); recall ris
 
 ## UTI model (women)
 Dryad dataset doi:10.5061/dryad.6djh9w107 (CC0): 301,932 admissions to 4 Danish hospitals, 2017-04/2018. Only the 162,558 **female** admissions are used, with the dataset's own train/validate/test partitions (91,925 / 61,230 / 9,403). The target is **a UTI detected during the hospital stay**, so the app estimates in-hospital UTI risk from history, not symptoms.
-Inputs (9): age, acute vs planned admission, readmission, COPD, urinary retention, neurological disease, and counts of past hospital-acquired UTIs, community UTIs and urinary catheters. Hospital and department IDs are excluded (site-specific). Best model by CV ROC-AUC: Random Forest, calibrated; threshold chosen on the validation partition (F2).
+Inputs (9): age, acute vs planned admission, readmission, COPD, urinary retention, neurological disease, and counts of past hospital-acquired UTIs, community UTIs and urinary catheters. Hospital and department IDs are excluded (site-specific). Best model by CV ROC-AUC: Random Forest, calibrated; threshold chosen on the validation partition by F1 (precision is poor on this data, so recall is not over-weighted as it is for diabetes). Hospital department was tested: it lifts ROC-AUC only 0.826 → 0.842 and means nothing to a patient, so it is not used; hyperparameter tuning gave no gain.
 
 | Test set (9,403 rows, 6.9% positive) | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier |
 |---|---|---|---|---|---|---|---|
 | Threshold 0.5 | 0.925 | 0.362 | 0.111 | 0.170 | 0.827 | 0.246 | 0.059 |
-| Tuned threshold 0.064 (used by the app) | 0.753 | 0.188 | 0.781 | 0.303 | 0.827 | 0.246 | 0.059 |
+| Tuned threshold 0.122 (used by the app) | 0.849 | 0.234 | 0.524 | 0.323 | 0.827 | 0.246 | 0.059 |
 
-Fairness by age band (recall / FPR): 40-64 0.34 / 0.07; 65+ 0.92 / 0.64; <40 0.20 / 0.02.
+Fairness by age band (recall / FPR): 40-64 0.24 / 0.04; 65+ 0.61 / 0.32; <40 0.20 / 0.01.
 Most important inputs (mean |SHAP|): age, past community UTIs, acute admission.
 
 ## Limitations
 - Self-reported US survey data (BRFSS 2014), no glucose/HbA1c; the model estimates risk from lifestyle and history, not a diagnosis. Target includes prediabetes.
 - Younger and normal-BMI people are detected less often (see fairness above).
-- **UTI model:** predicts UTI *during a hospital admission* (Danish hospitals), not community UTI symptoms; precision is low (~0.19) at the tuned threshold, the test partition is small, and the model has only 9 coarse history inputs. If you have symptoms, see a clinician.
+- **UTI model:** predicts UTI *during a hospital admission* (Danish hospitals), not community UTI symptoms; precision is low (~0.23) at the tuned threshold, the test partition is small, and the model has only 9 coarse history inputs. If you have symptoms, see a clinician.
 - The Dryad download is protected by bot-detection: download the zip in a browser and unzip into `data/uti/`.

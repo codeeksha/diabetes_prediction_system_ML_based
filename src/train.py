@@ -30,9 +30,9 @@ SCORING = ["accuracy", "precision", "recall", "roc_auc", "average_precision"]
 BETA = 2.0  # screening: weight recall twice as much as precision when choosing the threshold
 
 
-def choose_threshold(y_val, p_val) -> float:
+def choose_threshold(y_val, p_val, beta: float = BETA) -> float:
     prec, rec, thr = precision_recall_curve(y_val, p_val)
-    f = (1 + BETA**2) * prec[:-1] * rec[:-1] / np.maximum(BETA**2 * prec[:-1] + rec[:-1], 1e-12)
+    f = (1 + beta**2) * prec[:-1] * rec[:-1] / np.maximum(beta**2 * prec[:-1] + rec[:-1], 1e-12)
     return float(thr[int(np.argmax(f))])
 
 
