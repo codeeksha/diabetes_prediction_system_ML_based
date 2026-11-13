@@ -1,3 +1,4 @@
 {% extends "base.html" %}{% block content %}<div class="card"><h1>UTI Risk Assessment</h1>
-<p><span class="pill watch">Coming soon</span></p><p>The UTI risk model is being trained on a separate female-only dataset and will appear here, followed by its own input form and risk prediction.</p>
-<button class="btn" disabled>UTI input form</button> <a class="btn secondary" href="{{ url_for('female_assessment') }}">Back</a></div>{% endblock %}
+<p>Estimates your risk of a <strong>urinary tract infection during a hospital stay</strong> from your history (age, admission type, past UTIs and catheters, relevant conditions). It uses 9 quick questions.</p>
+<p><small>Trained on 162,558 female hospital admissions in Denmark. It does not assess symptoms; if you have symptoms now, see a clinician.</small></p>
+<a class="btn" href="{{ url_for('female_uti_form') }}">Start assessment</a> <a class="btn secondary" href="{{ url_for('female_assessment') }}">Back</a></div>{% endblock %}

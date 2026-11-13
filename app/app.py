@@ -13,6 +13,8 @@ from flask import Flask, abort, redirect, render_template, request, session, url
 from src.advice import DISCLAIMER, assess, suggestions
 from src.explain import explain, make_explainer, waterfall_figure
 from src.preprocess import FEATURES, ROOT, SEX_CODE, age_to_code
+from src.uti import UTI_FEATURES
+from src.uti_advice import uti_assess, uti_suggestions
 from src.uncertainty import assess_uncertainty
 
 app = Flask(__name__)
@@ -48,19 +50,37 @@ FIELDS = [
 ]
 
 
+YN = YESNO
+UTI_FIELDS = [
+    ("age", "Age (years)", "number", (18, 110, 1), 45, ""),
+    ("acute_admission", "Type of hospital admission", "select", [(1, "Acute / emergency"), (0, "Planned")], 1, "Risk is for a hospital stay"),
+    ("readmission", "Re-admitted to hospital recently?", "yesno", YN, 0, ""),
+    ("ICD10_COPD", "Diagnosed with COPD (chronic lung disease)?", "yesno", YN, 0, ""),
+    ("ICD10_urinary_retention", "History of urinary retention (trouble emptying the bladder)?", "yesno", YN, 0, ""),
+    ("ICD10_neurological_disease", "Diagnosed neurological disease (e.g. stroke, MS, Parkinson's)?", "yesno", YN, 0, ""),
+    ("previous_HAI_UTI", "Number of past UTIs caught in hospital", "number", (0, 10, 1), 0, ""),
+    ("previous_CAI_UTI", "Number of past UTIs caught outside hospital", "number", (0, 30, 1), 0, ""),
+    ("Previous_IUC", "Number of past indwelling urinary catheters", "number", (0, 20, 1), 0, ""),
+]
+
+
 def get_state():
     if not _state:
         bundle = joblib.load(ROOT / "models" / "model.joblib")
         bg = pd.read_csv(ROOT / "models" / "background.csv")
+        ub = joblib.load(ROOT / "models" / "uti_model.joblib")
+        ubg = pd.read_csv(ROOT / "models" / "uti_background.csv")
         _state.update(model=bundle["model"], threshold=bundle["threshold"],
-                      explainer=make_explainer(bundle["model"], bg, 100))
+                      explainer=make_explainer(bundle["model"], bg, 100),
+                      uti_model=ub["model"], uti_threshold=ub["threshold"],
+                      uti_explainer=make_explainer(ub["model"], ubg, 100, UTI_FEATURES))
     return _state
 
 
-def parse_form(form):
+def parse_form(form, fields=FIELDS):
     """Validate and convert posted fields. Returns (values dict, errors list)."""
     vals, errors = {}, []
-    for name, label, kind, spec, _, _ in FIELDS:
+    for name, label, kind, spec, _, _ in fields:
         raw = form.get(name, "").strip()
         try:
             v = float(raw)
@@ -77,6 +97,21 @@ def parse_form(form):
     return vals, errors
 
 
+def _package(p, thr, unc, ex_row, assessment, advice):
+    with _plot_lock:
+        fig = waterfall_figure(ex_row)
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=110, bbox_inches="tight")
+        import matplotlib.pyplot as plt
+        plt.close(fig)
+    return {
+        "risk": p, "threshold": thr, "high": p >= thr, "uncertain": unc.uncertain,
+        "reasons": unc.reasons, "confidence": unc.confidence,
+        "shap_png": base64.b64encode(buf.getvalue()).decode(),
+        "assessment": assessment, "advice": advice,
+    }
+
+
 def predict(gender: str, vals: dict) -> dict:
     st = get_state()
     row = dict(vals)
@@ -85,21 +120,17 @@ def predict(gender: str, vals: dict) -> dict:
     X = pd.DataFrame([row])[FEATURES]
     p = float(st["model"].predict_proba(X)[0, 1])
     thr = st["threshold"]
-    unc = assess_uncertainty(p, row, thr)
     ex = explain(st["explainer"], X)
-    with _plot_lock:
-        fig = waterfall_figure(ex[0])
-        buf = io.BytesIO()
-        fig.savefig(buf, format="png", dpi=110, bbox_inches="tight")
-        import matplotlib.pyplot as plt
-        plt.close(fig)
-    shown = dict(vals)  # advice uses the user's own values
-    return {
-        "risk": p, "threshold": thr, "high": p >= thr, "uncertain": unc.uncertain,
-        "reasons": unc.reasons, "confidence": unc.confidence,
-        "shap_png": base64.b64encode(buf.getvalue()).decode(),
-        "assessment": assess(shown), "advice": suggestions(shown, p, thr),
-    }
+    return _package(p, thr, assess_uncertainty(p, row, thr), ex[0], assess(vals), suggestions(vals, p, thr))
+
+
+def predict_uti(vals: dict) -> dict:
+    st = get_state()
+    X = pd.DataFrame([vals])[UTI_FEATURES]
+    p = float(st["uti_model"].predict_proba(X)[0, 1])
+    thr = st["uti_threshold"]
+    ex = explain(st["uti_explainer"], X, UTI_FEATURES)
+    return _package(p, thr, assess_uncertainty(p, vals, thr), ex[0], uti_assess(vals), uti_suggestions(vals, p, thr))
 
 
 def needs_gender(g):
@@ -160,7 +191,7 @@ def male_result():
 @app.route("/female/assessment")
 @needs_gender("female")
 def female_assessment():
-    return render_template("assessment_female.html", done_diabetes="inputs" in session)
+    return render_template("assessment_female.html", done_diabetes="inputs" in session, done_uti="uti_inputs" in session)
 
 
 @app.route("/female/diabetes/form", methods=["GET", "POST"])
@@ -184,11 +215,36 @@ def female_uti():
     return render_template("uti.html")
 
 
+@app.route("/female/uti/form", methods=["GET", "POST"])
+@needs_gender("female")
+def female_uti_form():
+    values, errors = {}, []
+    if request.method == "POST":
+        values, errors = parse_form(request.form, UTI_FIELDS)
+        if not errors:
+            session["uti_inputs"] = values
+            return redirect(url_for("female_uti_result"))
+    elif "uti_inputs" in session:
+        values = session["uti_inputs"]
+    return render_template("form.html", fields=UTI_FIELDS, values=values, errors=errors, g="female",
+                           title="UTI input form", back_url=url_for("female_uti"))
+
+
+@app.route("/female/uti/result")
+@needs_gender("female")
+def female_uti_result():
+    if "uti_inputs" not in session:
+        return redirect(url_for("female_uti_form"))
+    return render_template("result.html", r=predict_uti(session["uti_inputs"]), title="UTI Risk Prediction",
+                           what="UTI during a hospital stay", next_url=url_for("female_results"))
+
+
 @app.route("/female/results")
 @needs_gender("female")
 def female_results():
     r = predict("female", session["inputs"]) if "inputs" in session else None
-    return render_template("female_results.html", r=r)
+    u = predict_uti(session["uti_inputs"]) if "uti_inputs" in session else None
+    return render_template("female_results.html", r=r, u=u)
 
 
 def handle_form(g, result_endpoint):
@@ -200,7 +256,9 @@ def handle_form(g, result_endpoint):
             return redirect(url_for(result_endpoint))
     elif "inputs" in session:
         values = session["inputs"]
-    return render_template("form.html", fields=FIELDS, values=values, errors=errors, g=g)
+    return render_template("form.html", fields=FIELDS, values=values, errors=errors, g=g,
+                           title=f"{'Male' if g == 'male' else 'Female'} input form — Diabetes",
+                           back_url=url_for(g + "_assessment"))
 
 
 @app.route("/about-model")
@@ -209,8 +267,10 @@ def about_model():
     metrics = json.loads((rep / "metrics.json").read_text())
     fairness = json.loads((rep / "fairness.json").read_text())
     cv = pd.read_csv(rep / "cv_results.csv").round(3).to_dict("records")
-    return render_template("about.html", m=metrics, fairness=fairness, cv=cv,
-                           importance=json.loads((rep / "shap_importance.json").read_text()))
+    um = json.loads((rep / "uti_metrics.json").read_text())
+    return render_template("about.html", m=metrics, fairness=fairness, cv=cv, um=um,
+                           ufair=json.loads((rep / "uti_fairness.json").read_text()),
+                           ucv=pd.read_csv(rep / "uti_cv_results.csv").round(3).to_dict("records"))
 
 
 @app.route("/reports/<path:name>")

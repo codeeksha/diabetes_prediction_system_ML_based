@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block content %}<div class="card"><h1>Female Health Assessment</h1><p>Choose an assessment.</p>
 <div class="choices"><div class="card"><h2>Diabetes Risk Assessment</h2><p>{% if done_diabetes %}Completed ✔{% else %}About 20 quick questions.{% endif %}</p>
 <a class="btn" href="{{ url_for('female_diabetes_form') }}">{% if done_diabetes %}Redo{% else %}Start{% endif %}</a></div>
-<div class="card"><h2>UTI Risk Assessment</h2><p>Coming soon.</p><a class="btn secondary" href="{{ url_for('female_uti') }}">Learn more</a></div></div>
-{% if done_diabetes %}<a class="btn" href="{{ url_for('female_results') }}">View results</a>{% endif %}</div>{% endblock %}
+<div class="card"><h2>UTI Risk Assessment</h2><p>{% if done_uti %}Completed ✔{% else %}9 quick questions.{% endif %}</p><a class="btn" href="{{ url_for('female_uti') }}">{% if done_uti %}Redo{% else %}Start{% endif %}</a></div></div>
+{% if done_diabetes or done_uti %}<a class="btn" href="{{ url_for('female_results') }}">View results</a>{% endif %}</div>{% endblock %}

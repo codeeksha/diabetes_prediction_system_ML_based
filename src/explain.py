@@ -9,21 +9,22 @@ import shap
 from .preprocess import FEATURES
 
 
-def make_explainer(model, X_background: pd.DataFrame, n_background: int = 100):
-    bg = shap.sample(X_background[FEATURES], n_background, random_state=0)
+def make_explainer(model, X_background: pd.DataFrame, n_background: int = 100, features=None):
+    features = list(features or FEATURES)
+    bg = shap.sample(X_background[features], n_background, random_state=0)
 
     def f(data):
-        return model.predict_proba(pd.DataFrame(data, columns=FEATURES))[:, 1]
+        return model.predict_proba(pd.DataFrame(data, columns=features))[:, 1]
 
-    return shap.Explainer(f, bg, feature_names=FEATURES)
+    return shap.Explainer(f, bg, feature_names=features)
 
 
-def explain(explainer, X: pd.DataFrame):
-    return explainer(X[FEATURES])
+def explain(explainer, X: pd.DataFrame, features=None):
+    return explainer(X[list(features or FEATURES)])
 
 
 def global_importance(explanation) -> pd.Series:
-    return pd.Series(np.abs(explanation.values).mean(0), index=FEATURES).sort_values(ascending=False)
+    return pd.Series(np.abs(explanation.values).mean(0), index=explanation.feature_names).sort_values(ascending=False)
 
 
 def summary_plot(explanation, path):

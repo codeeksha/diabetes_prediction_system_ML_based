@@ -3,5 +3,8 @@
 <p><span class="pill {{ 'high' if r.high else 'good' }}">{{ 'Higher risk — screening suggested' if r.high else 'Lower risk' }}</span>
 {% if r.uncertain %} <span class="pill watch">Uncertain</span>{% endif %}</p><a class="btn secondary" href="{{ url_for('female_diabetes_result') }}">Full details</a>
 {% else %}<p>Not completed yet.</p><a class="btn" href="{{ url_for('female_diabetes_form') }}">Start</a>{% endif %}
-<h2>UTI</h2><p>UTI risk assessment is coming soon.</p>
+<h2>UTI (during a hospital stay)</h2>{% if u %}<div class="risk">{{ '%.0f' % (u.risk*100) }}%</div>
+<p><span class="pill {{ 'high' if u.high else 'good' }}">{{ 'Higher risk' if u.high else 'Lower risk' }}</span>
+{% if u.uncertain %} <span class="pill watch">Uncertain</span>{% endif %}</p><a class="btn secondary" href="{{ url_for('female_uti_result') }}">Full details</a>
+{% else %}<p>Not completed yet.</p><a class="btn" href="{{ url_for('female_uti') }}">Start</a>{% endif %}<br><br>
 <a class="btn secondary" href="{{ url_for('female_assessment') }}">Back to assessments</a></div>{% endblock %}

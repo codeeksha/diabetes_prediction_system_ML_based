@@ -9,4 +9,12 @@
 <div class="card"><h2>Fairness (test set, at threshold)</h2>{% for name, f in fairness.items() %}<h3>{{ name }}</h3>
 <table><tr><th>Group</th><th>n</th><th>Accuracy</th><th>TPR</th><th>FPR</th><th>Selection rate</th></tr>
 {% for g in f.by_group %}<tr><td>{{ g.group }}</td><td>{{ g.n }}</td><td>{{ '%.2f' % g.accuracy }}</td><td>{{ '%.2f' % g['TPR (recall)'] }}</td><td>{{ '%.2f' % g.FPR }}</td><td>{{ '%.2f' % g['selection rate'] }}</td></tr>{% endfor %}</table>
-<small>Max-min gap: TPR {{ '%.2f' % f.gap['TPR (recall)'] }}, FPR {{ '%.2f' % f.gap.FPR }}.</small>{% endfor %}</div>{% endblock %}
+<small>Max-min gap: TPR {{ '%.2f' % f.gap['TPR (recall)'] }}, FPR {{ '%.2f' % f.gap.FPR }}.</small>{% endfor %}</div><div class="card"><h1>UTI model (women)</h1>
+<p>Best by CV ROC-AUC: <strong>{{ um.best_model }}</strong>, calibrated; threshold <strong>{{ '%.1f' % (um.threshold*100) }}%</strong>. Predicts UTI during a hospital admission (Danish hospitals, {{ um.n_train + um.n_val + um.n_test }} female admissions).</p>
+{% set t = um['test_calibrated_at_threshold'] %}<table><tr><th>Held-out test ({{ um.n_test }} rows)</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th><th>Brier</th></tr>
+<tr><td>At threshold</td>{% for k in ['accuracy','precision','recall','f1','roc_auc','pr_auc','brier'] %}<td>{{ '%.3f' % t[k] }}</td>{% endfor %}</tr></table>
+<img src="{{ url_for('report_file', name='uti_reliability.png') }}" alt="UTI reliability curve">
+<h3>Fairness by age band</h3><table><tr><th>Group</th><th>n</th><th>Accuracy</th><th>TPR</th><th>FPR</th><th>Selection rate</th></tr>
+{% for g in ufair['Age band'].by_group %}<tr><td>{{ g.group }}</td><td>{{ g.n }}</td><td>{{ '%.2f' % g.accuracy }}</td><td>{{ '%.2f' % g['TPR (recall)'] }}</td><td>{{ '%.2f' % g.FPR }}</td><td>{{ '%.2f' % g['selection rate'] }}</td></tr>{% endfor %}</table>
+<img src="{{ url_for('report_file', name='uti_shap_summary.png') }}" alt="UTI SHAP summary"></div>
+{% endblock %}

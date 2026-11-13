@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from app.app import FIELDS, app
+from app.app import FIELDS, UTI_FIELDS, app
 from src.preprocess import ROOT
 
 pytestmark = pytest.mark.skipif(not (ROOT / "models" / "model.joblib").exists(), reason="run src.train first")
@@ -50,8 +50,37 @@ def test_female_flow(client):
     res = client.post("/female/diabetes/form", data=form_data(Age=55, BMI=34, HighBP=1), follow_redirects=True)
     assert b"Diabetes Risk Prediction" in res.data
     final = client.get("/female/results")
-    assert b"Female Results Page" in final.data and b"coming soon" in final.data
-    assert b"Coming soon" in client.get("/female/uti").data
+    assert b"Female Results Page" in final.data and b"Not completed yet" in final.data
+    assert b"UTI Risk Assessment" in client.get("/female/uti").data
+
+
+def uti_data(**over):
+    d = {n: str(default) for n, _, _, _, default, _ in UTI_FIELDS}
+    d.update({k: str(v) for k, v in over.items()})
+    return d
+
+
+def test_female_uti_flow(client):
+    client.post("/gender", data={"gender": "female"})
+    r = client.post("/female/uti/form", data=uti_data(age=70, previous_CAI_UTI=3, Previous_IUC=2), follow_redirects=True)
+    assert b"UTI Risk Prediction" in r.data and b"data:image/png;base64" in r.data
+    assert b"UTI (during a hospital stay)" in client.get("/female/results").data
+    bad = client.post("/female/uti/form", data=uti_data(age=5))
+    assert b"must be between" in bad.data
+
+
+def test_male_cannot_reach_uti(client):
+    client.post("/gender", data={"gender": "male"})
+    for url in ("/female/uti", "/female/uti/form", "/female/uti/result"):
+        r = client.get(url)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/gender")
+
+
+def test_uti_history_raises_risk(client):
+    from app.app import predict_uti
+    base = {n: float(d) for n, _, _, _, d, _ in UTI_FIELDS}
+    worse = dict(base, previous_CAI_UTI=4, Previous_IUC=3, age=75)
+    assert predict_uti(worse)["risk"] > predict_uti(base)["risk"]
 
 
 def test_validation_rejects_bad_input(client):

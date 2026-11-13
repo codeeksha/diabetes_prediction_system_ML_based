@@ -76,3 +76,11 @@ def test_saved_model_predicts():
     b = joblib.load(ROOT / "models" / "model.joblib")
     X = pd.DataFrame([dict.fromkeys(FEATURES, 0) | {"BMI": 28, "Age": 6, "GenHlth": 3, "Education": 4, "Income": 6}])[FEATURES]
     assert 0 <= b["model"].predict_proba(X)[0, 1] <= 1 and 0 < b["threshold"] < 1
+
+
+@pytest.mark.skipif(not (ROOT / "models" / "uti_model.joblib").exists(), reason="run src.uti first")
+def test_uti_model_female_only_features():
+    from src.uti import UTI_FEATURES
+    b = joblib.load(ROOT / "models" / "uti_model.joblib")
+    X = pd.DataFrame([dict.fromkeys(UTI_FEATURES, 0) | {"age": 60}])[UTI_FEATURES]
+    assert 0 <= b["model"].predict_proba(X)[0, 1] <= 1 and "GENDER" not in UTI_FEATURES
