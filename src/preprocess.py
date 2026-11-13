@@ -1,49 +1,39 @@
-"""Data loading and leakage-free preprocessing pipeline."""
+"""Data loading and preprocessing for the CDC Diabetes Health Indicators dataset (UCI 891)."""
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_PATH = ROOT / "data" / "diabetes.csv"
+DATA_PATH = ROOT / "data" / "cdc_diabetes.csv"
+TARGET = "Diabetes_binary"  # 0 = no diabetes, 1 = prediabetes/diabetes
 FEATURES = [
-    "Pregnancies", "Glucose", "BloodPressure", "SkinThickness",
-    "Insulin", "BMI", "DiabetesPedigreeFunction", "Age",
+    "HighBP", "HighChol", "CholCheck", "BMI", "Smoker", "Stroke", "HeartDiseaseorAttack",
+    "PhysActivity", "Fruits", "Veggies", "HvyAlcoholConsump", "AnyHealthcare", "NoDocbcCost",
+    "GenHlth", "MentHlth", "PhysHlth", "DiffWalk", "Sex", "Age", "Education", "Income",
 ]
-TARGET = "Outcome"
-# A zero is physiologically impossible for these columns -> it means "missing".
-ZERO_IS_MISSING = ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]
+SEX_CODE = {"male": 1, "female": 0}
 RANDOM_STATE = 42
 
 
-def load_data(path: Path = DATA_PATH) -> pd.DataFrame:
+def load_data(path: Path = DATA_PATH):
+    import pandas as pd
     return pd.read_csv(path)
 
 
-def split_data(df: pd.DataFrame, test_size: float = 0.2):
-    """Stratified train/test split. Test set is never touched until final evaluation."""
-    return train_test_split(
-        df[FEATURES], df[TARGET], test_size=test_size,
-        stratify=df[TARGET], random_state=RANDOM_STATE,
-    )
+def split_data(df, test_size: float = 0.2):
+    """Stratified train/test split; the test set is used once for final evaluation."""
+    return train_test_split(df[FEATURES], df[TARGET], test_size=test_size,
+                            stratify=df[TARGET], random_state=RANDOM_STATE)
 
 
-def zero_to_nan(X: pd.DataFrame) -> pd.DataFrame:
-    X = pd.DataFrame(X).copy()
-    for col in ZERO_IS_MISSING:
-        X[col] = X[col].replace(0, np.nan)
-    return X
+def age_to_code(age_years: float) -> int:
+    """BRFSS 13-level age category: 1 = 18-24, 2 = 25-29, ... 12 = 75-79, 13 = 80+."""
+    if age_years < 25:
+        return 1
+    return int(min(13, 2 + (age_years - 25) // 5))
 
 
 def build_pipeline(model) -> Pipeline:
-    """zero->NaN, median-impute, scale, model. Fit only on training folds => no leakage."""
-    return Pipeline([
-        ("zero_to_nan", FunctionTransformer(zero_to_nan)),
-        ("impute", SimpleImputer(strategy="median")),
-        ("scale", StandardScaler()),
-        ("model", model),
-    ])
+    return Pipeline([("scale", StandardScaler()), ("model", model)])

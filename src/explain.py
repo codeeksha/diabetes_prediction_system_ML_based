@@ -36,7 +36,7 @@ def summary_plot(explanation, path):
 
 def waterfall_figure(explanation_row):
     plt.figure()
-    shap.plots.waterfall(explanation_row, show=False)
+    shap.plots.waterfall(explanation_row, max_display=10, show=False)
     fig = plt.gcf()
     fig.tight_layout()
     return fig

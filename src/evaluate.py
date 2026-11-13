@@ -1,5 +1,5 @@
 """Metric helpers."""
-from sklearn.metrics import (accuracy_score, brier_score_loss, confusion_matrix,
+from sklearn.metrics import (accuracy_score, average_precision_score, brier_score_loss, confusion_matrix,
                              f1_score, precision_score, recall_score, roc_auc_score)
 
 
@@ -12,6 +12,7 @@ def classification_metrics(y_true, proba, threshold: float = 0.5) -> dict:
         "recall": float(recall_score(y_true, pred)),
         "f1": float(f1_score(y_true, pred)),
         "roc_auc": float(roc_auc_score(y_true, proba)),
+        "pr_auc": float(average_precision_score(y_true, proba)),
         "brier": float(brier_score_loss(y_true, proba)),
         "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
     }

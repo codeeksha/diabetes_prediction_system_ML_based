@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}<div class="card"><h1>Diabetes Risk Assessment</h1>
+<p>About 20 quick questions on your health and lifestyle. Your answers are used only to compute your risk and are not stored.</p>
+<a class="btn" href="{{ url_for('male_form') }}">Start assessment</a> <a class="btn secondary" href="{{ url_for('gender') }}">Back</a></div>{% endblock %}

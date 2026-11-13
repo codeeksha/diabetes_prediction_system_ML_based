@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}<div class="card"><h1>Diabetes Risk Prediction</h1>
+<div class="risk">{{ '%.0f' % (r.risk*100) }}%</div>
+<p><span class="pill {{ 'high' if r.high else 'good' }}">{{ 'Higher risk — screening suggested' if r.high else 'Lower risk' }}</span>
+<small> Flagged at ≥ {{ '%.0f' % (r.threshold*100) }}% (threshold tuned to catch most true cases). Confidence {{ '%.0f' % (r.confidence*100) }}%.</small></p>
+{% if r.uncertain %}<div class="notice"><strong>⚠️ Uncertain prediction — consult a clinician.</strong><ul>{% for x in r.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}</div>
+<div class="card"><h2>Why this prediction? (SHAP)</h2><img alt="SHAP waterfall" src="data:image/png;base64,{{ r.shap_png }}"><small>Red pushes risk up, blue pushes it down.</small></div>
+<div class="card"><h2>Health assessment</h2>{% for l, s, n in r.assessment %}<p><span class="pill {{ s }}">{{ l }}</span> {{ n }}</p>{% endfor %}</div>
+<div class="card"><h2>Diet suggestions</h2><ul>{% for d in r.advice.diet %}<li>{{ d }}</li>{% endfor %}</ul>
+<h2>Lifestyle</h2><ul>{% for d in r.advice.lifestyle %}<li>{{ d }}</li>{% endfor %}</ul></div>
+{% if next_url %}<a class="btn" href="{{ next_url }}">Continue to results page</a>{% endif %}
+<a class="btn secondary" href="{{ url_for('gender') }}">Start over</a>{% endblock %}

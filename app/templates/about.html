@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}<div class="card"><h1>About the model</h1>
+<p>Best model by 3-fold CV ROC-AUC: <strong>{{ m.best_model }}</strong>, probability-calibrated (sigmoid). Decision threshold <strong>{{ '%.1f' % (m.threshold*100) }}%</strong>, tuned on a validation split to favour recall (F{{ m.threshold_beta|int }}).</p>
+{% set t = m['test_calibrated_at_threshold'] %}<table><tr><th>Held-out test ({{ m.n_test }} rows)</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th><th>Brier</th></tr>
+<tr><td>At threshold</td>{% for k in ['accuracy','precision','recall','f1','roc_auc','pr_auc','brier'] %}<td>{{ '%.3f' % t[k] }}</td>{% endfor %}</tr></table></div>
+<div class="card"><h2>Calibration</h2><img src="{{ url_for('report_file', name='reliability.png') }}" alt="Reliability curve"></div>
+<div class="card"><h2>Model comparison (CV)</h2><table><tr><th>Model</th><th>Accuracy</th><th>Recall@0.5</th><th>ROC-AUC</th><th>PR-AUC</th></tr>
+{% for c in cv %}<tr><td>{{ c.model }}</td><td>{{ c.accuracy_mean }}</td><td>{{ c.recall_mean }}</td><td>{{ c.roc_auc_mean }} ± {{ c.roc_auc_std }}</td><td>{{ c.average_precision_mean }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Global feature importance (mean |SHAP|)</h2><img src="{{ url_for('report_file', name='shap_summary.png') }}" alt="SHAP summary"></div>
+<div class="card"><h2>Fairness (test set, at threshold)</h2>{% for name, f in fairness.items() %}<h3>{{ name }}</h3>
+<table><tr><th>Group</th><th>n</th><th>Accuracy</th><th>TPR</th><th>FPR</th><th>Selection rate</th></tr>
+{% for g in f.by_group %}<tr><td>{{ g.group }}</td><td>{{ g.n }}</td><td>{{ '%.2f' % g.accuracy }}</td><td>{{ '%.2f' % g['TPR (recall)'] }}</td><td>{{ '%.2f' % g.FPR }}</td><td>{{ '%.2f' % g['selection rate'] }}</td></tr>{% endfor %}</table>
+<small>Max-min gap: TPR {{ '%.2f' % f.gap['TPR (recall)'] }}, FPR {{ '%.2f' % f.gap.FPR }}.</small>{% endfor %}</div>{% endblock %}

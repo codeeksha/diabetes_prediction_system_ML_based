@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}<div class="card"><h1>{{ 'Male' if g == 'male' else 'Female' }} input form — Diabetes</h1>
+{% for e in errors %}<p class="err">{{ e }}</p>{% endfor %}
+<form method="post"><div class="grid">{% for name, label, kind, spec, default, help in fields %}{% set v = values.get(name, default) %}
+<div><label for="{{ name }}">{{ label }}</label>
+{% if kind == 'number' %}<input id="{{ name }}" name="{{ name }}" type="number" min="{{ spec[0] }}" max="{{ spec[1] }}" step="{{ spec[2] }}" value="{{ v }}" required>
+{% else %}<select id="{{ name }}" name="{{ name }}">{% for val, text in spec %}<option value="{{ val }}" {{ 'selected' if v|int == val else '' }}>{{ text }}</option>{% endfor %}</select>{% endif %}
+{% if help %}<small>{{ help }}</small>{% endif %}</div>{% endfor %}</div>
+<p><button class="btn" type="submit">Get my risk</button> <a class="btn secondary" href="{{ url_for(g + '_assessment') }}">Back</a></p></form></div>{% endblock %}

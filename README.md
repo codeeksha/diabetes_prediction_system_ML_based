@@ -1,43 +1,48 @@
 # GlucoSense-AI
 
-Trustworthy diabetes-risk prediction on the Pima Indians Diabetes dataset (768 rows, 8 features).
+Explainable, calibrated diabetes-risk prediction for men and women (CDC Diabetes Health Indicators, 253,680 survey respondents), with a gender-first web flow. UTI risk assessment for women is a placeholder for the next release.
 Educational decision-support only — **not a medical device or diagnosis**.
 
+## User flow (Flask)
+```
+Welcome → Choose gender
+  Male   → Diabetes Risk Assessment → Male input form → Diabetes Risk Prediction
+  Female → Female Health Assessment → Diabetes Risk Assessment → Diabetes input form → Diabetes Risk Prediction ─┐
+                                    → UTI Risk Assessment (coming soon) ──────────────────────────────────────┴→ Female Results Page
+```
+Gender is stored in the session and fed to the model as `Sex`; pages for the other gender redirect back to the gender choice.
+The CDC dataset has no pregnancy field, so no pregnancy question is asked.
+
 ## Features
-1. **Explainable AI** – SHAP waterfall (per patient) and global importance (`src/explain.py`).
-2. **Uncertainty detection** – flags risk near the decision boundary (0.4–0.6) or out-of-range inputs (`src/uncertainty.py`).
-3. **Fairness check** – per-group accuracy / TPR / FPR / selection rate via fairlearn across age band and BMI category (`src/fairness.py`).
-4. **Probability calibration** – `CalibratedClassifierCV` (sigmoid) over the full pipeline; Brier score + reliability curve (`src/calibrate.py`).
-5. **Smart Health Dashboard** – Streamlit app combining all of the above (`app/streamlit_app.py`).
-6. **Assessment & diet plan** – rule-based, generic suggestions with a disclaimer (`src/advice.py`).
+Explainable AI (SHAP waterfall per person, global importance) · uncertainty flag (near threshold / implausible input) · fairness report by sex, age group, BMI category · probability calibration (sigmoid) · health assessment + diet/lifestyle suggestions · model-performance page (`/about-model`).
 
 ## Run
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m src.train                    # CV comparison, calibration, saves models/ and reports/
-pytest                                 # tests
-streamlit run app/streamlit_app.py     # dashboard
+python -m src.data          # downloads CDC data (UTI Dryad files must be placed manually, see below)
+python -m src.train         # CV comparison, calibration, threshold, fairness, SHAP -> models/ reports/
+pytest
+python -m app.app           # http://localhost:5000
 ```
 
 ## Method
-- Zeros in Glucose, BloodPressure, SkinThickness, Insulin, BMI are treated as missing and median-imputed **inside** the sklearn Pipeline, so only training folds influence preprocessing (no leakage).
-- 6 models (Logistic Regression, Decision Tree, Random Forest, SVM-RBF, KNN, Naive Bayes) compared by stratified 5-fold CV on an 80% train split; best by ROC-AUC is calibrated; the 20% test split is used once.
+- 21 survey features (`Sex`, `Age` bucket, BMI, blood pressure/cholesterol history, lifestyle, general health, education, income). Age in years is converted to the BRFSS 13-level code in the form.
+- 80/20 stratified split. 5 models compared with 3-fold CV on the training split (best by ROC-AUC); the best is calibrated, then a decision threshold is chosen on a separate validation split using F2 (recall weighted twice precision), because only ~14% of respondents are positive. The test set is used once.
 
-## Results (measured; see `reports/`)
-5-fold CV on the training split (mean ± std ROC-AUC): Logistic Regression 0.843 ± 0.019 (best), SVM 0.833, KNN 0.832, Naive Bayes 0.828, Random Forest 0.827, Decision Tree 0.771. Full table: `reports/cv_results.csv`.
+## Results (held-out test set, 50,736 rows, 13.9% positive; measured, see `reports/`)
+CV ROC-AUC: Gradient Boosting 0.830 (best), Random Forest 0.827, Logistic Regression 0.823, Decision Tree 0.812, Naive Bayes 0.785.
 
-Held-out test set (154 rows), Logistic Regression:
+| Gradient Boosting, calibrated | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier |
+|---|---|---|---|---|---|---|---|
+| Threshold 0.5 | 0.865 | 0.559 | 0.158 | 0.246 | 0.827 | 0.424 | 0.097 |
+| Tuned threshold 0.115 (used by the app) | 0.688 | 0.287 | 0.838 | 0.428 | 0.827 | 0.424 | 0.097 |
 
-| | Accuracy | Precision | Recall | F1 | ROC-AUC | Brier |
-|---|---|---|---|---|---|---|
-| Uncalibrated | 0.708 | 0.600 | 0.500 | 0.545 | 0.813 | 0.175 |
-| Calibrated | 0.701 | 0.591 | 0.481 | 0.531 | 0.812 | 0.173 |
+At 0.5 the model misses 84% of diabetic cases, so the app flags risk at 11.5%: it catches 84% of cases at the cost of many false alarms (precision 0.29). Calibration leaves Brier essentially unchanged (boosting was already well calibrated).
 
-Calibration changes Brier only marginally here because logistic regression is already well calibrated.
-With 154 test rows, expect roughly ±3.5 pp noise on accuracy.
+Fairness at the tuned threshold: recall 0.82 (female) vs 0.85 (male); recall rises steeply with age (0.42 for 18-39, 0.77 for 40-59, 0.89 for 60+) and BMI (0.56 normal, 0.92 obese), with false-positive rates rising the same way.
 
 ## Limitations
-- Pima data is only women of Pima heritage aged 21+. **No gender fairness check is possible**; groups are small (some < 30 rows), so fairness gaps are noisy. On the test set the model under-detects diabetes in the 21–30 age band (TPR 0.33 vs 0.54–0.60 older) and in normal-BMI patients.
-- Recall (~0.5) is modest; the default 0.5 threshold is not tuned for screening.
-- Diet advice is generic rules, not personalised medical guidance.
+- Self-reported US survey data (BRFSS 2014), no glucose/HbA1c; the model estimates risk from lifestyle and history, not a diagnosis. Target includes prediabetes.
+- Younger and normal-BMI people are detected less often (see fairness above).
+- **UTI model not built yet.** The Dryad dataset (doi:10.5061/dryad.6djh9w107) is 301,932 *hospital admissions* of both sexes with ICD-10 history, labs and antibiotic data; a female-only model must use only columns a form can collect. Dryad blocks scripted download (HTTP 403): download `UTIEntryModel2017to2018Dataset.xlsx` and its readme in a browser into `data/uti/`.

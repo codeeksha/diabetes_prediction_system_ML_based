@@ -1,30 +1,26 @@
 """Flag predictions the model is not confident about."""
 from dataclasses import dataclass
 
-from .preprocess import FEATURES
-
-# Plausible clinical ranges; inputs outside them are unreliable for a model trained on Pima data.
-PLAUSIBLE = {
-    "Pregnancies": (0, 20), "Glucose": (40, 300), "BloodPressure": (30, 140),
-    "SkinThickness": (5, 100), "Insulin": (10, 900), "BMI": (12, 70),
-    "DiabetesPedigreeFunction": (0.05, 2.5), "Age": (18, 100),
-}
+# Plausible ranges for numeric inputs; outside them the model is extrapolating.
+PLAUSIBLE = {"BMI": (12, 70), "MentHlth": (0, 30), "PhysHlth": (0, 30)}
 
 
 @dataclass
 class Uncertainty:
     uncertain: bool
     reasons: list
-    confidence: float  # distance from the decision boundary scaled to 0..1
+    confidence: float  # 0 = right on the decision threshold, 1 = far from it
 
 
-def assess_uncertainty(proba: float, row: dict, low: float = 0.4, high: float = 0.6) -> Uncertainty:
+def assess_uncertainty(proba: float, row: dict, threshold: float, margin: float = 0.05) -> Uncertainty:
     reasons = []
-    if low <= proba <= high:
-        reasons.append(f"Predicted risk {proba:.0%} is near the decision boundary ({low:.0%}-{high:.0%}).")
-    for f in FEATURES:
+    if abs(proba - threshold) <= margin:
+        reasons.append(f"Predicted risk {proba:.0%} is close to the decision threshold ({threshold:.0%}).")
+    for f, (lo, hi) in PLAUSIBLE.items():
         v = row.get(f)
-        lo, hi = PLAUSIBLE[f]
-        if v is not None and v != 0 and not lo <= v <= hi:
-            reasons.append(f"{f}={v} is outside the range seen in training data ({lo}-{hi}).")
-    return Uncertainty(bool(reasons), reasons, round(abs(proba - 0.5) * 2, 3))
+        if v is not None and not lo <= v <= hi:
+            reasons.append(f"{f}={v} is outside the plausible range ({lo}-{hi}).")
+    # distance from the threshold, scaled by the room available on that side of it
+    room = threshold if proba < threshold else 1 - threshold
+    conf = min(1.0, abs(proba - threshold) / room)
+    return Uncertainty(bool(reasons), reasons, round(conf, 3))

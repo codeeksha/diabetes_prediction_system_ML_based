@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<div class="card"><h1>Female Results Page</h1>
+<h2>Diabetes</h2>{% if r %}<div class="risk">{{ '%.0f' % (r.risk*100) }}%</div>
+<p><span class="pill {{ 'high' if r.high else 'good' }}">{{ 'Higher risk — screening suggested' if r.high else 'Lower risk' }}</span>
+{% if r.uncertain %} <span class="pill watch">Uncertain</span>{% endif %}</p><a class="btn secondary" href="{{ url_for('female_diabetes_result') }}">Full details</a>
+{% else %}<p>Not completed yet.</p><a class="btn" href="{{ url_for('female_diabetes_form') }}">Start</a>{% endif %}
+<h2>UTI</h2><p>UTI risk assessment is coming soon.</p>
+<a class="btn secondary" href="{{ url_for('female_assessment') }}">Back to assessments</a></div>{% endblock %}
