@@ -1,10 +1,223 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>Female Results Page</h1>
-<h2>Diabetes</h2>{% if r %}<div class="risk">{{ '%.0f' % (r.risk*100) }}%</div>
-<p><span class="pill {{ 'high' if r.high else 'good' }}">{{ 'Higher risk — screening suggested' if r.high else 'Lower risk' }}</span>
-{% if r.uncertain %} <span class="pill watch">Uncertain</span>{% endif %}</p><a class="btn secondary" href="{{ url_for('female_diabetes_result') }}">Full details</a>
-{% else %}<p>Not completed yet.</p><a class="btn" href="{{ url_for('female_diabetes_form') }}">Start</a>{% endif %}
-<h2>UTI (during a hospital stay)</h2>{% if u %}<div class="risk">{{ '%.0f' % (u.risk*100) }}%</div>
-<p><span class="pill {{ 'high' if u.high else 'good' }}">{{ 'Higher risk' if u.high else 'Lower risk' }}</span>
-{% if u.uncertain %} <span class="pill watch">Uncertain</span>{% endif %}</p><a class="btn secondary" href="{{ url_for('female_uti_result') }}">Full details</a>
-{% else %}<p>Not completed yet.</p><a class="btn" href="{{ url_for('female_uti') }}">Start</a>{% endif %}<br><br>
-<a class="btn secondary" href="{{ url_for('female_assessment') }}">Back to assessments</a></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Female Health Results | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <span class="eyebrow">HEALTH ASSESSMENT</span>
+    <h1>Your Health Results</h1>
+    <p class="muted">
+        Review your diabetes and hospital-associated UTI risk assessment results below.
+    </p>
+</section>
+
+<div class="grid">
+
+    {% if r %}
+    <section class="card">
+        <span class="eyebrow">ASSESSMENT 01</span>
+        <h2>Diabetes Risk Prediction</h2>
+
+        <div class="result-highlight">
+            <p class="muted">Predicted risk</p>
+            <h1>{{ "%.1f"|format(r.risk * 100) }}%</h1>
+
+            {% if r.high %}
+                <span class="pill high">Higher Risk</span>
+            {% else %}
+                <span class="pill low">Lower Risk</span>
+            {% endif %}
+        </div>
+
+        {% if r.uncertain %}
+        <p class="notice">
+            The prediction has some uncertainty. Please interpret it carefully.
+        </p>
+        {% endif %}
+
+        {% if r.reasons %}
+        <h3>Important Contributing Factors</h3>
+        <ul>
+            {% for reason in r.reasons %}
+                {% if reason is sequence and reason is not string %}
+                    <li>
+                        {% if reason|length >= 3 %}
+                            <strong>{{ reason[0] }}</strong> — {{ reason[2] }}
+                        {% else %}
+                            {{ reason|join(" — ") }}
+                        {% endif %}
+                    </li>
+                {% else %}
+                    <li>{{ reason }}</li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if r.shap_png %}
+        <h3>Prediction Explanation</h3>
+        <img
+            src="data:image/png;base64,{{ r.shap_png }}"
+            alt="Diabetes prediction explanation"
+            class="result-chart"
+            style="width: 100%; background: white; padding: 12px; border-radius: 10px;"
+        >
+        {% endif %}
+
+        {% if r.advice %}
+        <h3>Health & Lifestyle Suggestions</h3>
+        <p class="muted">General suggestions to support healthier habits.</p>
+
+        {% if r.advice is mapping %}
+            {% for key, value in r.advice.items() %}
+                {% if key|lower != 'disclaimer' %}
+                    <h4 style="text-transform: capitalize;">{{ key }}</h4>
+
+                    {% if value is sequence and value is not string %}
+                        <ul>
+                            {% for suggestion in value %}
+                                <li>{{ suggestion }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        {% set cleaned = value|string|trim %}
+                        {% if cleaned.startswith('[') and cleaned.endswith(']') %}
+                            {% set cleaned = cleaned[1:-1] %}
+                            {% set suggestions = cleaned.split("', '") %}
+                            <ul>
+                                {% for suggestion in suggestions %}
+                                    <li>{{ suggestion|trim|replace("'", "")|replace('"', '') }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p>{{ value }}</p>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <ul>
+                {% for item in r.advice %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% endif %}
+    </section>
+    {% endif %}
+
+
+    {% if u %}
+    <section class="card">
+        <span class="eyebrow">ASSESSMENT 02</span>
+        <h2>Hospital-Associated UTI Risk</h2>
+
+        <div class="result-highlight">
+            <p class="muted">Predicted risk</p>
+            <h1>{{ "%.1f"|format(u.risk * 100) }}%</h1>
+
+            {% if u.high %}
+                <span class="pill high">Higher Risk</span>
+            {% else %}
+                <span class="pill low">Lower Risk</span>
+            {% endif %}
+        </div>
+
+        {% if u.uncertain %}
+        <p class="notice">
+            The prediction has some uncertainty. Please interpret it carefully.
+        </p>
+        {% endif %}
+
+        {% if u.reasons %}
+        <h3>Important Contributing Factors</h3>
+        <ul>
+            {% for reason in u.reasons %}
+                {% if reason is sequence and reason is not string %}
+                    <li>
+                        {% if reason|length >= 3 %}
+                            <strong>{{ reason[0] }}</strong> — {{ reason[2] }}
+                        {% else %}
+                            {{ reason|join(" — ") }}
+                        {% endif %}
+                    </li>
+                {% else %}
+                    <li>{{ reason }}</li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if u.shap_png %}
+        <h3>Prediction Explanation</h3>
+        <img
+            src="data:image/png;base64,{{ u.shap_png }}"
+            alt="UTI prediction explanation"
+            class="result-chart"
+            style="width: 100%; background: white; padding: 12px; border-radius: 10px;"
+        >
+        {% endif %}
+
+        {% if u.advice %}
+        <h3>Health Suggestions</h3>
+        <p class="muted">General suggestions to support your health.</p>
+
+        {% if u.advice is mapping %}
+            {% for key, value in u.advice.items() %}
+                {% if key|lower != 'disclaimer' %}
+                    <h4 style="text-transform: capitalize;">{{ key }}</h4>
+
+                    {% if value is sequence and value is not string %}
+                        <ul>
+                            {% for suggestion in value %}
+                                <li>{{ suggestion }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        {% set cleaned = value|string|trim %}
+                        {% if cleaned.startswith('[') and cleaned.endswith(']') %}
+                            {% set cleaned = cleaned[1:-1] %}
+                            {% set suggestions = cleaned.split("', '") %}
+                            <ul>
+                                {% for suggestion in suggestions %}
+                                    <li>{{ suggestion|trim|replace("'", "")|replace('"', '') }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p>{{ value }}</p>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <ul>
+                {% for item in u.advice %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% endif %}
+    </section>
+    {% endif %}
+
+</div>
+
+<div class="actions">
+    <a class="btn" href="{{ url_for('female_assessment') }}">
+        Back to Assessments
+    </a>
+
+    <a class="btn secondary" href="{{ url_for('welcome') }}">
+        Home
+    </a>
+</div>
+
+<p class="notice">
+    These results are generated by machine-learning models for educational
+    purposes only. They are not medical diagnoses. Consult a qualified
+    healthcare professional for medical advice.
+</p>
+
+{% endblock %}

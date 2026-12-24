@@ -1,5 +1,102 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>Female Health Assessment</h1><p>Choose an assessment.</p>
-<div class="choices"><div class="card"><h2>Diabetes Risk Assessment</h2><p>{% if done_diabetes %}Completed ✔{% else %}About 20 quick questions.{% endif %}</p>
-<a class="btn" href="{{ url_for('female_diabetes_form') }}">{% if done_diabetes %}Redo{% else %}Start{% endif %}</a></div>
-<div class="card"><h2>UTI Risk Assessment</h2><p>{% if done_uti %}Completed ✔{% else %}9 quick questions.{% endif %}</p><a class="btn" href="{{ url_for('female_uti') }}">{% if done_uti %}Redo{% else %}Start{% endif %}</a></div></div>
-{% if done_diabetes or done_uti %}<a class="btn" href="{{ url_for('female_results') }}">View results</a>{% endif %}</div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Women's Health Assessment | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <p style="color: var(--pri); font-weight: 700; letter-spacing: 2px;">
+        PERSONALIZED HEALTHCARE
+    </p>
+
+    <h1>Women's Health Assessment</h1>
+
+    <p style="font-size: 16px; line-height: 1.8;">
+        Choose an assessment below to explore your estimated health risks.
+        Complete the assessments to view your results and personalized
+        health suggestions.
+    </p>
+
+</div>
+
+<div class="grid">
+
+    <!-- Diabetes Assessment -->
+    <div class="card">
+
+        <div style="font-size: 38px;">🩺</div>
+
+        <h2>Diabetes Risk Assessment</h2>
+
+        <p>
+            Evaluate your estimated diabetes risk using important
+            health parameters and machine learning.
+        </p>
+
+        {% if done_diabetes %}
+            <span class="pill good">Assessment Completed</span>
+        {% else %}
+            <span class="pill watch">Not Yet Completed</span>
+        {% endif %}
+
+        <br><br>
+
+        <a class="btn" href="{{ url_for('female_diabetes_form') }}">
+            {% if done_diabetes %}Redo Assessment{% else %}Start Assessment{% endif %}
+        </a>
+
+    </div>
+
+    <!-- UTI Assessment -->
+    <div class="card">
+
+        <div style="font-size: 38px;">💧</div>
+
+        <h2>UTI Risk Assessment</h2>
+
+        <p>
+            Explore an additional UTI risk assessment based on
+            the health information requested by the system.
+        </p>
+
+        {% if done_uti %}
+            <span class="pill good">Assessment Completed</span>
+        {% else %}
+            <span class="pill watch">Not Yet Completed</span>
+        {% endif %}
+
+        <br><br>
+
+        <a class="btn" href="{{ url_for('female_uti') }}">
+            {% if done_uti %}Redo Assessment{% else %}Start Assessment{% endif %}
+        </a>
+
+    </div>
+
+</div>
+
+{% if done_diabetes or done_uti %}
+<div class="card" style="text-align: center;">
+
+    <h2>Your Assessment Results</h2>
+
+    <p>
+        View the results of your completed assessments.
+    </p>
+
+    <a class="btn" href="{{ url_for('female_results') }}">
+        View Results →
+    </a>
+
+</div>
+{% endif %}
+
+<div style="text-align: center; margin-top: 25px;">
+    <a class="btn secondary" href="{{ url_for('gender') }}">
+        ← Back
+    </a>
+</div>
+
+{% endblock %}

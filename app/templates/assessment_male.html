@@ -1,3 +1,63 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>Diabetes Risk Assessment</h1>
-<p>About 20 quick questions on your health and lifestyle. Your answers are used only to compute your risk and are not stored.</p>
-<a class="btn" href="{{ url_for('male_form') }}">Start assessment</a> <a class="btn secondary" href="{{ url_for('gender') }}">Back</a></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Diabetes Assessment | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <p style="color: var(--pri); font-weight: 700; letter-spacing: 2px;">
+        HEALTH ASSESSMENT · MALE
+    </p>
+
+    <h1>Diabetes Risk Assessment</h1>
+
+    <p style="font-size: 17px; line-height: 1.8;">
+        Welcome to your personalized diabetes risk assessment.
+        Provide your health information to receive a machine learning-based
+        risk estimate and understand the factors influencing your result.
+    </p>
+
+    <div class="grid" style="margin-top: 28px;">
+
+        <div class="card">
+            <h3 style="color: var(--pri);">01 · Enter Health Details</h3>
+            <p>
+                Provide the requested health parameters through
+                a simple assessment form.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3 style="color: var(--pri);">02 · AI-Based Analysis</h3>
+            <p>
+                Your information is processed by the trained
+                machine learning prediction model.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3 style="color: var(--pri);">03 · View Your Results</h3>
+            <p>
+                Explore your estimated risk, contributing factors
+                and helpful lifestyle suggestions.
+            </p>
+        </div>
+
+    </div>
+
+    <br>
+
+    <a class="btn" href="{{ url_for('male_form') }}">
+        Start Assessment →
+    </a>
+
+    <a class="btn secondary" href="{{ url_for('gender') }}"
+       style="margin-left: 10px;">
+        ← Back
+    </a>
+
+</div>
+
+{% endblock %}

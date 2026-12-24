@@ -1,3 +1,241 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>Welcome to GlucoSense-AI</h1>
-<p>Answer a few health questions to get an explainable, calibrated estimate of your diabetes risk, plus personal lifestyle suggestions. Women can also access a UTI risk assessment (coming soon).</p>
-<a class="btn" href="{{ url_for('gender') }}">Get started</a></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Welcome | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-shell">
+
+    <!-- Dashboard top heading -->
+    <div class="dashboard-topbar">
+        <div>
+            <span class="dashboard-eyebrow">SMART HEALTHCARE PLATFORM</span>
+            <h1>Health Intelligence Dashboard</h1>
+            <p>Machine Learning-Based Diabetes Prediction System</p>
+        </div>
+
+        <div class="system-status">
+            <span class="status-dot"></span>
+            AI SYSTEM READY
+        </div>
+    </div>
+
+    <!-- Main dashboard layout -->
+    <div class="dashboard-layout">
+
+        <!-- Sidebar -->
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-symbol">✚</span>
+                <span>GLUCOSENSE</span>
+            </div>
+
+            <div class="sidebar-menu">
+                <div class="sidebar-item active">
+                    <span>▦</span> Overview
+                </div>
+
+                <div class="sidebar-item">
+                    <span>⌁</span> Diabetes Analysis
+                </div>
+
+                <div class="sidebar-item">
+                    <span>♡</span> Women's Health
+                </div>
+
+                <div class="sidebar-item">
+                    <span>◈</span> Explainable AI
+                </div>
+
+                <a href="{{ url_for('about_model') }}" class="sidebar-item">
+                    <span>▤</span> Model Reports
+                </a>
+            </div>
+
+            <div class="sidebar-bottom">
+                <span class="sidebar-small-dot"></span>
+                Educational Decision Support
+            </div>
+        </aside>
+
+        <!-- Dashboard content -->
+        <div class="dashboard-content">
+
+            <div class="dashboard-welcome">
+                <div>
+                    <span class="dashboard-eyebrow">OVERVIEW</span>
+                    <h2>Understand your health.</h2>
+                    <p>Explore health risk assessments powered by machine learning.</p>
+                </div>
+
+                <a class="btn dashboard-start" href="{{ url_for('gender') }}">
+                    Start Assessment <span>→</span>
+                </a>
+            </div>
+
+            <!-- Feature metric cards -->
+            <div class="dashboard-metrics">
+
+                <div class="dashboard-metric">
+                    <div class="metric-top">
+                        <span>Diabetes Assessment</span>
+                        <span class="metric-icon green">✚</span>
+                    </div>
+                    <h3>01</h3>
+                    <p>Machine learning risk estimation</p>
+                    <div class="metric-line green-line"></div>
+                </div>
+
+                <div class="dashboard-metric">
+                    <div class="metric-top">
+                        <span>Health Parameters</span>
+                        <span class="metric-icon blue">⌁</span>
+                    </div>
+                    <h3>8+</h3>
+                    <p>Health indicators for assessment</p>
+                    <div class="metric-line blue-line"></div>
+                </div>
+
+                <div class="dashboard-metric">
+                    <div class="metric-top">
+                        <span>Explainable AI</span>
+                        <span class="metric-icon purple">◈</span>
+                    </div>
+                    <h3>AI</h3>
+                    <p>Understand prediction contributions</p>
+                    <div class="metric-line purple-line"></div>
+                </div>
+
+                <div class="dashboard-metric">
+                    <div class="metric-top">
+                        <span>Women's Health</span>
+                        <span class="metric-icon pink">♡</span>
+                    </div>
+                    <h3>UTI</h3>
+                    <p>Additional UTI risk assessment</p>
+                    <div class="metric-line pink-line"></div>
+                </div>
+
+            </div>
+
+            <!-- Main analytics panels -->
+            <div class="dashboard-panels">
+
+                <section class="analytics-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="dashboard-eyebrow">HEALTH TECHNOLOGY</span>
+                            <h3>Intelligent Health Assessment</h3>
+                        </div>
+                        <span class="panel-tag">AI POWERED</span>
+                    </div>
+
+                    <div class="analytics-visual">
+                        <div class="visual-glow"></div>
+
+                        <div class="visual-center">
+                            <div class="pulse-ring ring-one"></div>
+                            <div class="pulse-ring ring-two"></div>
+                            <div class="health-symbol">✚</div>
+                            <span>HEALTH AI</span>
+                        </div>
+
+                        <div class="visual-node node-one">
+                            <span>01</span>
+                            Glucose
+                        </div>
+
+                        <div class="visual-node node-two">
+                            <span>02</span>
+                            BMI
+                        </div>
+
+                        <div class="visual-node node-three">
+                            <span>03</span>
+                            Blood Pressure
+                        </div>
+
+                        <div class="visual-node node-four">
+                            <span>04</span>
+                            Age
+                        </div>
+
+                        <div class="visual-orbit"></div>
+                    </div>
+
+                    <p class="panel-description">
+                        Analyze health parameters and explore machine learning
+                        predictions with individual explanations.
+                    </p>
+                </section>
+
+                <section class="activity-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="dashboard-eyebrow">YOUR PLATFORM</span>
+                            <h3>Explore Modules</h3>
+                        </div>
+                        <span class="panel-menu">•••</span>
+                    </div>
+
+                    <a href="{{ url_for('gender') }}" class="module-link">
+                        <span class="module-icon green">✚</span>
+                        <span class="module-text">
+                            <strong>Diabetes Prediction</strong>
+                            <small>Start health assessment</small>
+                        </span>
+                        <span class="module-arrow">→</span>
+                    </a>
+
+                    <a href="{{ url_for('gender') }}" class="module-link">
+                        <span class="module-icon blue">♡</span>
+                        <span class="module-text">
+                            <strong>Women's Health</strong>
+                            <small>Explore additional assessment</small>
+                        </span>
+                        <span class="module-arrow">→</span>
+                    </a>
+
+                    <a href="{{ url_for('about_model') }}" class="module-link">
+                        <span class="module-icon purple">◈</span>
+                        <span class="module-text">
+                            <strong>Model Insights</strong>
+                            <small>View metrics and reports</small>
+                        </span>
+                        <span class="module-arrow">→</span>
+                    </a>
+
+                    <div class="activity-note">
+                        <span class="status-dot"></span>
+                        Your assessment is ready to begin.
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Bottom information strip -->
+            <div class="dashboard-footer-panel">
+                <div>
+                    <span class="footer-icon">✧</span>
+                    <div>
+                        <strong>Understand. Predict. Take Control.</strong>
+                        <p>Use AI-powered insights to support better health awareness.</p>
+                    </div>
+                </div>
+
+                <a href="{{ url_for('gender') }}" class="footer-action">
+                    Get Started →
+                </a>
+            </div>
+
+            <p class="dashboard-disclaimer">
+                GlucoSense-AI is an educational decision-support project.
+                Its predictions are not a medical diagnosis.
+            </p>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

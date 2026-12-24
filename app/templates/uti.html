@@ -1,4 +1,59 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>UTI Risk Assessment</h1>
-<p>Estimates your risk of a <strong>urinary tract infection during a hospital stay</strong> from your history (age, admission type, past UTIs and catheters, relevant conditions). It uses 9 quick questions.</p>
-<p><small>Trained on 162,558 female hospital admissions in Denmark. It does not assess symptoms; if you have symptoms now, see a clinician.</small></p>
-<a class="btn" href="{{ url_for('female_uti_form') }}">Start assessment</a> <a class="btn secondary" href="{{ url_for('female_assessment') }}">Back</a></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}UTI Risk Assessment | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <p style="color: var(--pri); font-weight: 700; letter-spacing: 2px;">
+        WOMEN'S HEALTH · ADDITIONAL ASSESSMENT
+    </p>
+
+    <h1>UTI Risk Assessment</h1>
+
+    <p style="font-size: 17px; line-height: 1.8;">
+        This assessment estimates the risk of urinary tract infection
+        (UTI) using the information requested by the system.
+        Answer the questions carefully to receive your estimated result.
+    </p>
+
+    <div class="card" style="background: rgba(22, 197, 192, 0.06);">
+
+        <h3 style="color: var(--pri);">About this assessment</h3>
+
+        <p>
+            This model was trained using data from 162,558 female
+            hospital admissions in Denmark. It is intended for
+            educational risk estimation and is not a symptom checker.
+        </p>
+
+    </div>
+
+    <div class="card">
+
+        <h3>Before You Begin</h3>
+
+        <p>Keep these points in mind:</p>
+
+        <ul style="color: var(--mut); line-height: 2;">
+            <li>Enter the requested information accurately.</li>
+            <li>Review your answers before submitting.</li>
+            <li>Understand that the result is an estimate, not a diagnosis.</li>
+        </ul>
+
+    </div>
+
+    <a class="btn" href="{{ url_for('female_uti_form') }}">
+        Start UTI Assessment →
+    </a>
+
+    <a class="btn secondary" href="{{ url_for('female_assessment') }}"
+       style="margin-left: 10px;">
+        ← Back
+    </a>
+
+</div>
+
+{% endblock %}

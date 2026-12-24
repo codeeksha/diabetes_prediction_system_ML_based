@@ -1,2 +1,54 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>Choose your gender</h1><p>This decides which assessments and questions you see.</p>
-<form method="post" class="choices"><button class="btn choice" name="gender" value="male">Male</button><button class="btn choice" name="gender" value="female">Female</button></form></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Select Gender | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="card" style="text-align: center; padding: 38px 25px;">
+
+    <p style="color: var(--pri); font-weight: 700; letter-spacing: 2px;">
+        PERSONALIZED HEALTH ASSESSMENT
+    </p>
+
+    <h1>Select Your Gender</h1>
+
+    <p>
+        Choose an option below to continue with your health assessment.
+    </p>
+
+    <form method="POST">
+
+        <div class="choices" style="margin-top: 32px;">
+
+            <button type="submit" name="gender" value="male"
+                    class="card choice"
+                    style="cursor: pointer; color: var(--ink);">
+                <div style="font-size: 48px;">👨</div>
+                <h2>Male</h2>
+                <p style="font-size: 14px;">
+                    Continue to diabetes risk assessment.
+                </p>
+            </button>
+
+            <button type="submit" name="gender" value="female"
+                    class="card choice"
+                    style="cursor: pointer; color: var(--ink);">
+                <div style="font-size: 48px;">👩</div>
+                <h2>Female</h2>
+                <p style="font-size: 14px;">
+                    Continue to diabetes and UTI assessments.
+                </p>
+            </button>
+
+        </div>
+
+    </form>
+
+    <a class="btn secondary" href="{{ url_for('welcome') }}">
+        ← Back to Home
+    </a>
+
+</div>
+
+{% endblock %}

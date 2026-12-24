@@ -1,11 +1,224 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>{{ title or 'Diabetes Risk Prediction' }}</h1>
-<div class="risk">{{ '%.0f' % (r.risk*100) }}%</div>
-<p><span class="pill {{ 'high' if r.high else 'good' }}">{{ 'Higher risk — screening suggested' if r.high else 'Lower risk' }}</span>
-<small> Flagged at ≥ {{ '%.0f' % (r.threshold*100) }}% (threshold tuned to catch most true cases). Confidence {{ '%.0f' % (r.confidence*100) }}%.</small></p>
-{% if what %}<p><small>Estimated risk of a {{ what }}, based on the history you entered.</small></p>{% endif %}{% if r.uncertain %}<div class="notice"><strong>⚠️ Uncertain prediction — consult a clinician.</strong><ul>{% for x in r.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}</div>
-<div class="card"><h2>Why this prediction? (SHAP)</h2><img alt="SHAP waterfall" src="data:image/png;base64,{{ r.shap_png }}"><small>Red pushes risk up, blue pushes it down.</small></div>
-<div class="card"><h2>Health assessment</h2>{% for l, s, n in r.assessment %}<p><span class="pill {{ s }}">{{ l }}</span> {{ n }}</p>{% endfor %}</div>
-<div class="card"><h2>{{ 'Prevention tips' if what else 'Diet suggestions' }}</h2><ul>{% for d in r.advice.diet %}<li>{{ d }}</li>{% endfor %}</ul>
-<h2>{{ 'When to get help' if what else 'Lifestyle' }}</h2><ul>{% for d in r.advice.lifestyle %}<li>{{ d }}</li>{% endfor %}</ul></div>
-{% if next_url %}<a class="btn" href="{{ next_url }}">Continue to results page</a>{% endif %}
-<a class="btn secondary" href="{{ url_for('gender') }}">Start over</a>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Prediction Results | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <p style="color: var(--pri); font-weight: 700; letter-spacing: 2px;">
+        MACHINE LEARNING ANALYSIS
+    </p>
+
+    <h1>{{ title or "Your Prediction Results" }}</h1>
+
+    <p>
+        Here is your estimated risk based on the information you provided.
+    </p>
+
+    <div class="card" style="text-align: center; background: rgba(22, 197, 192, 0.06);">
+        <p style="font-weight: 700; color: var(--mut);">
+            ESTIMATED RISK
+        </p>
+
+        <div class="risk">
+            {{ "%.1f"|format(r.risk * 100) }}%
+        </div>
+
+        {% if r.high %}
+            <span class="pill high">Higher Estimated Risk</span>
+        {% else %}
+            <span class="pill good">Lower Estimated Risk</span>
+        {% endif %}
+
+        <p style="margin-top: 16px;">
+            Model decision threshold:
+            <strong>{{ "%.1f"|format(r.threshold * 100) }}%</strong>
+        </p>
+
+        <p>
+            Model confidence:
+            <strong>{{ r.confidence }}</strong>
+        </p>
+    </div>
+
+    {% if r.uncertain %}
+    <div class="card" style="border-color: var(--warn); background: rgba(245, 189, 85, 0.07);">
+        <h3 style="color: var(--warn);">Prediction Uncertainty Notice</h3>
+
+        <p>
+            This prediction has been flagged as uncertain.
+            Please interpret the estimated risk with caution.
+        </p>
+
+        {% if r.reasons %}
+        <ul>
+            {% for reason in r.reasons %}
+                {% if reason is sequence and reason is not string %}
+                    <li>
+                        <strong>{{ reason[0] }}</strong> —
+                        {{ reason[2] if reason|length >= 3 else reason|join(" — ") }}
+                    </li>
+                {% else %}
+                    <li>{{ reason }}</li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Understanding Your Prediction</h2>
+
+    <p>
+        The following explanation shows how the health parameters
+        influenced the model's prediction.
+    </p>
+
+    {% if r.shap_png %}
+        <img
+            src="data:image/png;base64,{{ r.shap_png }}"
+            alt="SHAP waterfall explanation of prediction"
+            style="width: 100%; background: white; padding: 12px;"
+        >
+    {% endif %}
+</div>
+
+{% if r.assessment %}
+<div class="card">
+    <h2>Health Assessment</h2>
+
+    <p>Review the assessment information below.</p>
+
+    {% if r.assessment is mapping %}
+
+        <ul>
+            {% for key, value in r.assessment.items() %}
+                <li style="margin-bottom: 14px;">
+                    <strong>{{ key }}:</strong>
+
+                    {% if value is sequence and value is not string %}
+                        {% if value|length >= 3 %}
+                            <strong>{{ value[0] }}</strong> —
+                            <span class="badge">{{ value[1] }}</span>
+                            {{ value[2] }}
+                        {% else %}
+                            {{ value|join(" — ") }}
+                        {% endif %}
+                    {% else %}
+                        {{ value }}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+
+    {% else %}
+
+        <ul>
+            {% for item in r.assessment %}
+                {% if item is sequence and item is not string %}
+                    {% if item|length >= 3 %}
+                        <li style="margin-bottom: 14px;">
+                            <strong>{{ item[0] }}</strong> —
+                            <span class="badge">{{ item[1] }}</span>
+                            {{ item[2] }}
+                        </li>
+                    {% else %}
+                        <li>{{ item|join(" — ") }}</li>
+                    {% endif %}
+                {% else %}
+                    <li>{{ item }}</li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+
+    {% endif %}
+</div>
+{% endif %}
+
+{% if r.advice %}
+<div class="card">
+    <h2>Health & Lifestyle Suggestions</h2>
+
+    <p>
+        These general suggestions may help support healthier habits.
+    </p>
+
+    {% if r.advice is mapping %}
+
+        {% for key, value in r.advice.items() %}
+
+            {% if key|lower != 'disclaimer' %}
+
+                <h3 style="text-transform: capitalize;">
+                    {{ key }}
+                </h3>
+
+                {% if value is sequence and value is not string %}
+
+                    <ul>
+                        {% for suggestion in value %}
+                            <li>{{ suggestion }}</li>
+                        {% endfor %}
+                    </ul>
+
+                {% else %}
+
+                    {% set cleaned = value|string|trim %}
+
+                    {% if cleaned.startswith('[') and cleaned.endswith(']') %}
+
+                        {% set cleaned = cleaned[1:-1] %}
+                        {% set suggestions = cleaned.split("', '") %}
+
+                        <ul>
+                            {% for suggestion in suggestions %}
+                                <li>
+                                    {{ suggestion|trim|replace("'", "")|replace('"', '') }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                    {% else %}
+                        <p>{{ value }}</p>
+                    {% endif %}
+
+                {% endif %}
+
+            {% endif %}
+
+        {% endfor %}
+
+    {% else %}
+
+        <ul>
+            {% for item in r.advice %}
+                <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="card" style="text-align: center;">
+    <h2>What's Next?</h2>
+
+    <p>
+        You can review your assessment or return to the beginning.
+    </p>
+
+    {% if next_url %}
+        <a class="btn" href="{{ next_url }}">View All Results →</a>
+    {% endif %}
+
+    <a class="btn secondary"
+       href="{{ url_for('welcome') }}"
+       style="margin-left: 8px;">
+        Back to Home
+    </a>
+</div>
+
+{% endblock %}

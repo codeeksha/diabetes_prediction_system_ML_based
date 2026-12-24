@@ -1,8 +1,102 @@
-{% extends "base.html" %}{% block content %}<div class="card"><h1>{{ title }}</h1>
-{% for e in errors %}<p class="err">{{ e }}</p>{% endfor %}
-<form method="post"><div class="grid">{% for name, label, kind, spec, default, help in fields %}{% set v = values.get(name, default) %}
-<div><label for="{{ name }}">{{ label }}</label>
-{% if kind == 'number' %}<input id="{{ name }}" name="{{ name }}" type="number" min="{{ spec[0] }}" max="{{ spec[1] }}" step="{{ spec[2] }}" value="{{ v }}" required>
-{% else %}<select id="{{ name }}" name="{{ name }}">{% for val, text in spec %}<option value="{{ val }}" {{ 'selected' if v|int == val else '' }}>{{ text }}</option>{% endfor %}</select>{% endif %}
-{% if help %}<small>{{ help }}</small>{% endif %}</div>{% endfor %}</div>
-<p><button class="btn" type="submit">Get my risk</button> <a class="btn secondary" href="{{ back_url }}">Back</a></p></form></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | GlucoSense-AI{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <p style="color: var(--pri); font-weight: 700; letter-spacing: 2px;">
+        HEALTH INFORMATION
+    </p>
+
+    <h1>{{ title }}</h1>
+
+    <p>
+        Please provide accurate information in the fields below.
+        Your answers will be used to generate your risk estimate.
+    </p>
+
+    {% if errors %}
+    <div class="card" style="border-color: var(--bad); background: rgba(255, 114, 124, 0.07);">
+        <h3 style="color: var(--bad);">Please correct these errors</h3>
+        <ul class="err">
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+
+        <div class="grid">
+
+            {% for name, label, kind, spec, default, help in fields %}
+
+            {% set current = values.get(name, default) %}
+
+            <div class="card" style="margin-bottom: 0; padding: 18px;">
+
+                <label for="{{ name }}">{{ label }}</label>
+
+                {% if kind == "number" %}
+
+                    <input
+                        type="number"
+                        id="{{ name }}"
+                        name="{{ name }}"
+                        min="{{ spec[0] }}"
+                        max="{{ spec[1] }}"
+                        step="{{ spec[2] }}"
+                        value="{{ current }}"
+                        required
+                    >
+
+                {% else %}
+
+                    <select id="{{ name }}" name="{{ name }}" required>
+
+                        {% for option_value, option_label in spec %}
+
+                            <option
+                                value="{{ option_value }}"
+                                {% if current|string == option_value|string %}selected{% endif %}
+                            >
+                                {{ option_label }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                {% endif %}
+
+                {% if help %}
+                    <small>{{ help }}</small>
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div style="margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap;">
+
+            <button type="submit" class="btn">
+                Submit & Get Prediction →
+            </button>
+
+            <a class="btn secondary" href="{{ back_url }}">
+                ← Back
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}
